@@ -48,7 +48,7 @@
   .small-grid .care .t { font-size:15px; }
   .notice { background:#FFF3EF; color:var(--warn); border-radius:12px; padding:10px; margin-top:10px; font-size:14px; display:none; }
   .log div { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); font-size:15px; }
-  .log .tm { color:var(--sub); width:52px; flex:none; }
+  .log .tm { color:var(--sub); width:52px; flex:none; text-decoration:underline dotted; cursor:pointer; }
   .log .x { background:none; color:#C9B5A4; font-size:18px; padding:0 6px; }
   .log .day { color:var(--sub); font-size:13px; border:none; padding-top:12px; }
   .award { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
@@ -173,7 +173,7 @@ const IMG = {"01": "data:image/webp;base64,UklGRmBOAABXRUJQVlA4WAoAAAAQAAAAQAEAZ
   </div>
 
   <div class="card">
-    <h2>きのう・きょうの記録</h2>
+    <h2>きのう・きょうの記録 <span style="font-size:12px;font-weight:normal;color:var(--sub)">（時刻を押すと直せます）</span></h2>
     <div class="log" id="log"><div class="spin">よみこみ中…</div></div>
   </div>
 </div>
@@ -310,7 +310,7 @@ function render() {
     const d = startOfDay(r.t) === startOfDay(Date.now()) ? 'きょう' : 'きのう';
     if (d !== curDay) { html += '<div class="day">' + d + '</div>'; curDay = d; }
     const what = r.type + (r.type === '遊び' ? ' ' + r.min + '分' : '') + (r.memo ? '（' + esc(r.memo) + '）' : '');
-    html += '<div><span class="tm">' + hm(r.t) + '</span><span style="flex:1">' + (ICON[r.type] || '・') + ' ' + what + '</span><span style="color:var(--sub);margin-right:6px">' + esc(r.who) + '</span><button class="x" onclick="del(\'' + r.id + '\')">×</button></div>';
+    html += '<div><span class="tm" onclick="editTime(\'' + r.id + '\')">' + hm(r.t) + '</span><span style="flex:1">' + (ICON[r.type] || '・') + ' ' + what + '</span><span style="color:var(--sub);margin-right:6px">' + esc(r.who) + '</span><button class="x" onclick="del(\'' + r.id + '\')">×</button></div>';
   });
   document.getElementById('log').innerHTML = html || '<div style="color:var(--sub)">まだ記録がありません</div>';
 }
@@ -360,6 +360,30 @@ function add(type, extra, quiet) {
     if (mine) toast(who + 'が「' + type + (rec.min ? ' ' + rec.min + '分' : '') + '」を記録', mine.id);
     if (!quiet && type === '遊び' && before < S.settings.goal && playToday() >= S.settings.goal) party();
   }).catch(e => { busy = false; S.records = S.records.filter(r => r.id !== tmpId); render(); alert('記録できませんでした：' + e.message); });
+}
+// 記録の時刻を直す（あとから記録したとき用）。記録一覧の時刻を押す
+function editTime(id) {
+  const r = S.records.find(x => x.id === id);
+  if (!r) return;
+  const d = new Date(r.t), p = n => String(n).padStart(2, '0');
+  const days = Math.round((startOfDay(Date.now()) - startOfDay(r.t)) / DAY);
+  modal('<div style="font-size:18px;margin-bottom:8px">' + (ICON[r.type] || '') + ' ' + esc(r.type) + '（' + esc(r.who) + '）の時刻を直す</div>' +
+    '<div style="display:flex;gap:8px;justify-content:center;margin-bottom:8px">' +
+    ['きょう', 'きのう'].map((n, i) => '<button class="btn chip' + (days === i ? ' on' : '') + '" style="flex:1" onclick="document.querySelectorAll(\'#modalBox .chip\').forEach(b=>b.classList.remove(\'on\'));this.classList.add(\'on\')" data-d="' + i + '">' + n + '</button>').join('') +
+    '</div><input id="tIn" type="time" value="' + p(d.getHours()) + ':' + p(d.getMinutes()) + '">' +
+    '<button class="btn main" onclick="saveTime(\'' + id + '\')">直す</button><button class="btn" onclick="closeModal()">やめる</button>');
+}
+function saveTime(id) {
+  const v = document.getElementById('tIn').value, on = document.querySelector('#modalBox .chip.on');
+  if (!v) return;
+  const [h, m] = v.split(':').map(Number);
+  const t = startOfDay(Date.now()) - (on ? Number(on.dataset.d) : 0) * DAY + (h * 60 + m) * 60000;
+  if (t > Date.now() + 60000) { alert('これからの時刻にはできないよ'); return; }
+  closeModal();
+  const r = S.records.find(x => x.id === id);
+  if (r) { r.t = t; render(); }
+  call('setTime', id, t).then(st => { S = st; render(); toast('時刻を ' + hm(t) + ' に直しました', null); })
+    .catch(e => { alert('直せませんでした：' + e.message); load(); });
 }
 function del(id) {
   const r = S.records.find(x => x.id === id);
