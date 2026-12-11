@@ -611,12 +611,15 @@ function renderAward() {
     return [play, care, naka];
   };
   const [play, care, naka] = tally(from, Infinity), [pp, pc, pn] = tally(from - 7 * DAY, from);
-  const best = o => { const k = Object.keys(o).sort((a, b) => o[b] - o[a])[0]; return k ? esc(k) : 'なし'; };
+  // 同じ点数なら同じ順位（先週の大賞も、同点ならみんな出す）
+  const best = o => { const v = Math.max(...Object.values(o)); const k = Object.keys(o).filter(x => o[x] === v); return k.length ? k.map(esc).join('・') : 'なし'; };
   document.getElementById('awardTitle').textContent = '今週の大賞（月〜日）';
   const top = (o, unit) => {
-    const k = Object.keys(o).sort((a, b) => o[b] - o[a]).slice(0, 3);
+    const all = Object.keys(o).sort((a, b) => o[b] - o[a]);
+    const rank = x => 1 + all.filter(y => o[y] > o[x]).length;   // 自分より多い人の数＋1
+    const k = all.filter(x => rank(x) <= 3);
     if (!k.length) return '<div style="color:var(--sub)">まだだれもいないよ</div>';
-    return k.map((x, i) => '<div class="' + (i ? '' : 'first') + '"><span>' + ['🥇', '🥈', '🥉'][i] + ' ' + esc(x) + '</span><span>' + o[x] + unit + '</span></div>').join('');
+    return k.map(x => '<div class="' + (rank(x) === 1 ? 'first' : '') + '"><span>' + ['🥇', '🥈', '🥉'][rank(x) - 1] + ' ' + esc(x) + '</span><span>' + o[x] + unit + '</span></div>').join('');
   };
   document.getElementById('award').innerHTML =
     '<div class="aw"><div class="ah">🎀 遊び大賞</div>' + top(play, '分') + '</div>' +
