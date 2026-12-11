@@ -138,6 +138,17 @@ const IMG = {"01": "data:image/webp;base64,UklGRmBOAABXRUJQVlA4WAoAAAAQAAAAQAEAZ
   </div>
 
   <div class="card">
+    <h2>💕 つぶがしてくれた</h2>
+    <div class="grid">
+      <button class="care" id="n_0" onclick="nakayoshi(0)"><div class="t">💤 添い寝してくれた</div><div class="s"></div></button>
+      <button class="care" id="n_1" onclick="nakayoshi(1)"><div class="t">🤲 なでなでして〜</div><div class="s"></div></button>
+      <button class="care" id="n_2" onclick="nakayoshi(2)"><div class="t">☀️ 起こしに来てくれた</div><div class="s"></div></button>
+      <button class="care" id="n_3" onclick="nakayoshi(3)"><div class="t">💬 にゃん！と言ってきた</div><div class="s"></div></button>
+    </div>
+    <div class="tip">つぶのほうから来てくれたときに押してね。添い寝4点・なでなで3点・起こしに来た2点・にゃん1点で、「なかよし大賞」になるよ。<br>だっこや なでなでは、つぶが いやがったら やめてね。</div>
+  </div>
+
+  <div class="card">
     <h2>毎日のお世話</h2>
     <div class="grid">
       <button class="care" id="c_water" onclick="add('お水')"><div class="t">💧 お水かえた</div><div class="s"></div></button>
@@ -186,7 +197,7 @@ const IMG = {"01": "data:image/webp;base64,UklGRmBOAABXRUJQVlA4WAoAAAAQAAAAQAEAZ
 const KEY = (() => { const q = new URLSearchParams(location.search).get('k'); if (q) localStorage.setItem('key', q); return q || localStorage.getItem('key') || ''; })();
 const BIRTH = new Date(2025, 3, 1);
 const EMOJI = { '01':'🐱','02':'🥺','03':'😼','04':'😸','05':'😻','06':'😴','07':'🍚','08':'🐈','09':'🤒','10':'🎂','11':'🧶','12':'🧶','13':'😻' };
-const ICON = { '遊び':'🧶','お水':'💧','エサ':'🍚','ウェット':'🥫','チュール':'🍬','砂ぜんぶ替え':'🚽','ブラッシング':'🪮','目元ケア':'👀','爪切り':'✂️','病院':'🏥','体調':'🩺' };
+const ICON = { '遊び':'🧶','お水':'💧','エサ':'🍚','ウェット':'🥫','チュール':'🍬','砂ぜんぶ替え':'🚽','ブラッシング':'🪮','目元ケア':'👀','爪切り':'✂️','病院':'🏥','体調':'🩺','なかよし':'💕' };
 // 目安の日数（これを過ぎたら赤くする）。換毛期（3〜5月・9〜11月）はブラシを短く
 function isMolting() { const m = new Date().getMonth() + 1; return (m >= 3 && m <= 5) || (m >= 9 && m <= 11); }
 function every(type) { return { 'ブラッシング': isMolting() ? 2 : 4, '爪切り': 21, '砂ぜんぶ替え': 30 }[type]; }
@@ -300,6 +311,12 @@ function render() {
   setCare('c_sick', sk, sk && Date.now() - sk.t < DAY ? true : undefined, sk ? sk.memo + (week > 1 ? '（1週間で' + week + '回）' : '') : '');
   if (sk && Date.now() - sk.t < DAY) { sn.style.display = 'block'; sn.innerHTML = sickAdvice(sk.memo); } else sn.style.display = 'none';
 
+  NAKA.forEach((n, i) => {
+    const l = recs('なかよし').find(r => r.memo.indexOf(n.key) === 0);
+    const c = today('なかよし').filter(r => r.memo.indexOf(n.key) === 0).length;
+    setCare('n_' + i, l, undefined, c ? 'きょう' + c + '回' : '');
+  });
+
   renderAward();
 
   // 記録
@@ -353,11 +370,12 @@ function add(type, extra, quiet) {
   // 先に画面へ反映（押した感じを早く出す）
   const tmpId = 'tmp' + Date.now();
   S.records.push(Object.assign({ id: tmpId }, rec)); render();
-  toast(who + 'が「' + type + (rec.min ? ' ' + rec.min + '分' : '') + '」を記録', null);
+  const label = type === 'なかよし' ? rec.memo : type;
+  toast(who + 'が「' + label + (rec.min ? ' ' + rec.min + '分' : '') + '」を記録', null);
   return call('addRecord', rec).then(st => {
     S = st; render(); busy = false;
     const mine = S.records.filter(r => r.who === who && r.type === type).sort((a,b) => b.t - a.t)[0];
-    if (mine) toast(who + 'が「' + type + (rec.min ? ' ' + rec.min + '分' : '') + '」を記録', mine.id);
+    if (mine) toast(who + 'が「' + label + (rec.min ? ' ' + rec.min + '分' : '') + '」を記録', mine.id);
     if (!quiet && type === '遊び' && before < S.settings.goal && playToday() >= S.settings.goal) party();
   }).catch(e => { busy = false; S.records = S.records.filter(r => r.id !== tmpId); render(); alert('記録できませんでした：' + e.message); });
 }
@@ -584,14 +602,15 @@ function renderAward() {
   // 週ごと（月曜〜日曜）。下に先週の大賞も1行で出す
   const from = startOfDay(Date.now()) - ((new Date().getDay() + 6) % 7) * DAY;   // 今週の月曜
   const tally = (a, b) => {
-    const play = {}, care = {};
+    const play = {}, care = {}, naka = {};
     S.records.filter(r => r.t >= a && r.t < b && r.type !== '体調').forEach(r => {
       if (r.type === '遊び') play[r.who] = (play[r.who] || 0) + r.min;
+      else if (r.type === 'なかよし') naka[r.who] = (naka[r.who] || 0) + nakaPt(r.memo);
       else care[r.who] = (care[r.who] || 0) + 1;
     });
-    return [play, care];
+    return [play, care, naka];
   };
-  const [play, care] = tally(from, Infinity), [pp, pc] = tally(from - 7 * DAY, from);
+  const [play, care, naka] = tally(from, Infinity), [pp, pc, pn] = tally(from - 7 * DAY, from);
   const best = o => { const k = Object.keys(o).sort((a, b) => o[b] - o[a])[0]; return k ? esc(k) : 'なし'; };
   document.getElementById('awardTitle').textContent = '今週の大賞（月〜日）';
   const top = (o, unit) => {
@@ -602,8 +621,76 @@ function renderAward() {
   document.getElementById('award').innerHTML =
     '<div class="aw"><div class="ah">🎀 遊び大賞</div>' + top(play, '分') + '</div>' +
     '<div class="aw"><div class="ah">💝 お世話大賞</div>' + top(care, '回') + '</div>' +
-    (Object.keys(pp).length + Object.keys(pc).length ? '<div style="grid-column:1/-1;font-size:13px;color:var(--sub);margin-top:4px">先週の大賞：🎀 ' + best(pp) + '　💝 ' + best(pc) + '</div>' : '');
+    '<div class="aw" style="grid-column:1/-1"><div class="ah">💕 なかよし大賞 <span style="font-weight:normal;color:var(--sub);font-size:12px">（つぶがいちばん来てくれた人）</span></div>' + top(naka, '点') + '</div>' +
+    (Object.keys(pp).length + Object.keys(pc).length + Object.keys(pn).length ? '<div style="grid-column:1/-1;font-size:13px;color:var(--sub);margin-top:4px">先週の大賞：🎀 ' + best(pp) + '　💝 ' + best(pc) + '　💕 ' + best(pn) + '</div>' : '');
 }
+
+// ---- つぶがしてくれた（なかよし） ----
+// 点数は 添い寝4・なでなで3・起こしに来た2・にゃん1。記録は種類「なかよし」、メモに「添い寝」など（にゃんは「にゃん！（ごはん）」）
+const NAKA = [
+  { key: '添い寝', pt: 4, no: '06', fb: '05', serif: 'いっしょだと、あったかいね…' },
+  { key: 'なでなで', pt: 3, no: '05', fb: '04', serif: 'もっと なでて〜' },
+  { key: '起こしに来た', pt: 2, no: '01', fb: null, serif: 'おきて！ あさだよ' },
+  { key: 'にゃん！', pt: 1, no: '02', fb: null, serif: 'にゃん！' },
+];
+const NYAN = ['ごはん', 'お水', 'トイレ', '遊んで', 'わからない'];
+function nakaPt(memo) { const n = NAKA.find(x => (memo || '').indexOf(x.key) === 0); return n ? n.pt : 0; }
+let nakaWho = '';
+function nakayoshi(i) {
+  if (!me) { chooseMe(() => nakayoshi(i)); return; }
+  nakaWho = me;
+  const n = NAKA[i];
+  // だれのところに来た？（ふだんは「わたし」。パパのところに来たのをママが押すときなど）
+  const whoBtns = '<div class="players" style="justify-content:center;margin:0 0 10px">' +
+    S.settings.family.map(f => '<button class="' + (f === me ? 'on' : '') + '" onclick="nakaSetWho(this,\'' + esc(f) + '\')">' + esc(f) + '</button>').join('') + '</div>';
+  const head = '<div style="font-size:18px;margin-bottom:8px">' + (i === 3 ? '💬 にゃん！ なんだった？' : NAKA[i].key + '、だれのところ？') + '</div>';
+  if (i === 3) {
+    modal(head + whoBtns + NYAN.map(x => '<button class="btn" onclick="nakaDone(3,\'' + x + '\')">' + x + '</button>').join('') +
+      '<button class="btn" onclick="closeModal()">やめる</button>');
+  } else {
+    modal(head + whoBtns + '<button class="btn main" onclick="nakaDone(' + i + ')">記録する（' + n.pt + '点）</button><button class="btn" onclick="closeModal()">やめる</button>');
+  }
+}
+function nakaSetWho(b, f) {
+  nakaWho = f;
+  b.parentNode.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+}
+function nakaDone(i, what) {
+  closeModal();
+  const n = NAKA[i];
+  if (!what) {
+    flash = { no: IMG[n.no] ? n.no : n.fb, serif: n.serif, until: Date.now() + 6000 };
+    setTimeout(render, 6100);
+  }
+  add('なかよし', { memo: n.key + (what ? '（' + what + '）' : ''), who: nakaWho });
+  if (what) nyanAfter(what);
+}
+// にゃん！のあと：用事に合わせて、次にすることを出す
+function nyanAfter(what) {
+  const el = document.getElementById('party');
+  el.onclick = null;
+  const close = '<button class="btn" onclick="closeParty()">とじる</button>';
+  let h = '';
+  if (what === 'ごはん') h = pic('07') + '<div class="big">ごはん、ほしいな</div><div class="sub">エサを替えたら、いっしょに記録できるよ</div>' +
+    '<button class="btn main" onclick="closeParty();addLater(\'エサ\')">🍚 エサかえた も記録</button>' + close;
+  else if (what === 'お水') h = pic('07') + '<div class="big">お水、新しくしてほしいな</div>' +
+    '<button class="btn main" onclick="closeParty();addLater(\'お水\')">💧 お水かえた も記録</button>' + close;
+  else if (what === 'トイレ') h = '<div class="big">トイレ、きれいにしてほしいな</div><div class="sub">うんち・おしっこを取ってあげてね</div>' +
+    '<button class="btn main" onclick="closeParty()">わかった</button>';
+  else if (what === '遊んで') h = pic('02') + '<div class="big">あそんで〜！</div><div class="sub">ピンクのひもで、1回10分くらいね</div>' +
+    '<button class="btn main" onclick="closeParty();if(!localStorage.getItem(\'playStart\'))toggleTimer()">▶ 遊びスタート</button>' + close;
+  else {
+    const c = today('なかよし').filter(r => r.memo === 'にゃん！（わからない）').length;   // いま押した分も入っている
+    h = '<div class="big">なんだろうね？</div><div class="sub">お水・ごはん・トイレを見てあげてね。' +
+      (c >= 3 ? '<br><b>きょう「わからない」が' + c + '回目。</b>いつもとちがう様子なら、体調ボタンで記録してね' : '') + '</div>' +
+      '<button class="btn main" onclick="closeParty()">わかった</button>';
+  }
+  el.innerHTML = h;
+  el.style.display = 'flex';
+}
+// 前の記録が送り終わってから記録する
+function addLater(type) { if (busy) { setTimeout(() => addLater(type), 300); return; } add(type); }
 const SICK = ['いつもとちがう便', '嘔吐', '鼻水', 'ぐったり'];
 function addSick() {
   modal('<div style="font-size:18px;margin-bottom:8px">どんな様子？（いくつでも）</div>' +
