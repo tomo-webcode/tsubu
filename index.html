@@ -171,7 +171,7 @@ const IMG = {"01": "data:image/webp;base64,UklGRmBOAABXRUJQVlA4WAoAAAAQAAAAQAEAZ
       <button class="care" id="c_brush" onclick="add('ブラッシング')"><div class="t">🪮 ブラシ</div><div class="s"></div></button>
       <button class="care" id="c_nail" onclick="add('爪切り')"><div class="t">✂️ 爪切り</div><div class="s"></div></button>
       <button class="care" id="c_toilet" onclick="add('砂ぜんぶ替え')"><div class="t">🚽 砂ぜんぶ替え・丸洗い</div><div class="s"></div></button>
-      <button class="care" id="c_hosp" onclick="addHospital()"><div class="t">🏥 病院</div><div class="s"></div></button>
+      <button class="care" id="c_teeth" onclick="addTeeth()"><div class="t">🦷 歯みがき</div><div class="s"></div></button>
     </div>
     <div class="tip" id="careTip"></div>
     <div class="cal" id="cal"></div>
@@ -196,10 +196,10 @@ const IMG = {"01": "data:image/webp;base64,UklGRmBOAABXRUJQVlA4WAoAAAAQAAAAQAEAZ
 const KEY = (() => { const q = new URLSearchParams(location.search).get('k'); if (q) localStorage.setItem('key', q); return q || localStorage.getItem('key') || ''; })();
 const BIRTH = new Date(2025, 3, 1);
 const EMOJI = { '01':'🐱','02':'🥺','03':'😼','04':'😸','05':'😻','06':'😴','07':'🍚','08':'🐈','09':'🤒','10':'🎂','11':'🧶','12':'🧶','13':'😻' };
-const ICON = { '遊び':'🧶','お水':'💧','エサ':'🍚','1階トイレ':'💩','2階トイレ':'💩','砂ぜんぶ替え':'🚽','ブラッシング':'🪮','目元ケア':'👀','爪切り':'✂️','病院':'🏥','体調':'🩺','なかよし':'💕' };
+const ICON = { '遊び':'🧶','お水':'💧','エサ':'🍚','1階トイレ':'💩','2階トイレ':'💩','砂ぜんぶ替え':'🚽','ブラッシング':'🪮','目元ケア':'👀','爪切り':'✂️','病院':'🏥','歯みがき':'🦷','体調':'🩺','なかよし':'💕' };
 // 目安の日数（これを過ぎたら赤くする）。換毛期（3〜5月・9〜11月）はブラシを短く
 function isMolting() { const m = new Date().getMonth() + 1; return (m >= 3 && m <= 5) || (m >= 9 && m <= 11); }
-function every(type) { return { 'ブラッシング': isMolting() ? 2 : 4, '爪切り': 21, '砂ぜんぶ替え': 30 }[type]; }
+function every(type) { return { '歯みがき': 3, 'ブラッシング': isMolting() ? 2 : 4, '爪切り': 21, '砂ぜんぶ替え': 30 }[type]; }
 let S = null, me = localStorage.getItem('who') || '', undoId = null, toastTimer = null, busy = false;
 
 // ---- 日付 ----
@@ -287,20 +287,18 @@ function render() {
 
   const ey = today('目元ケア'), eyLast = last('目元ケア');
   setCare('c_eye', eyLast, ey.length === 0, ey.length ? '✓ ' + eyLast.memo + (ey.length > 1 ? '（きょう' + ey.length + '回）' : '') : 'きょうまだ');
-  [['c_brush', 'ブラッシング'], ['c_nail', '爪切り'], ['c_toilet', '砂ぜんぶ替え']].forEach(([id, type]) => {
+  [['c_teeth', '歯みがき'], ['c_brush', 'ブラッシング'], ['c_nail', '爪切り'], ['c_toilet', '砂ぜんぶ替え']].forEach(([id, type]) => {
     const l = last(type), d = every(type);
     if (!l) { setCare(id, null, undefined, 'めやす ' + d + '日ごと'); return; }
     const left = d - Math.round((startOfDay(Date.now()) - startOfDay(l.t)) / DAY);
     setCare(id, l, left <= 0, left <= 0 ? 'そろそろ' : 'あと' + left + '日');
   });
-  document.getElementById('careTip').innerHTML = 'めやす：ブラシ ' + (isMolting() ? '<b>換毛期なので2日に1回</b>' : '週2回') +
+  document.getElementById('careTip').innerHTML = 'めやす：歯みがき 毎日（3日あくと赤）／ブラシ ' + (isMolting() ? '<b>換毛期なので2日に1回</b>' : '週2回') +
     '／爪切り 3週間に1回／砂ぜんぶ替え・丸洗い 月1回（うんち・おしっこは毎日取る）';
   const cal = (S.calendar || []).slice(0, 4);
   document.getElementById('cal').innerHTML = cal.length ? '<div style="margin-top:10px;font-size:14px"><b>📅 カレンダーの予定</b>' +
     cal.map(e => { const d = new Date(e.t), left = Math.round((startOfDay(e.t) - startOfDay(Date.now())) / DAY);
       return '<div style="display:flex;justify-content:space-between;padding:3px 0"><span>' + (d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '/' : '') + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + esc(e.title) + '</span><span style="color:var(--sub)">あと' + left + '日</span></div>'; }).join('') + '</div>' : '';
-  const hp = last('病院');
-  setCare('c_hosp', hp, undefined, hp && hp.memo ? hp.memo : '');
   const sk = last('体調'), sn = document.getElementById('sickNotice');
   const week = recs('体調').filter(r => r.t >= startOfDay(Date.now()) - 6 * DAY).length;
   setCare('c_sick', sk, sk && Date.now() - sk.t < DAY ? true : undefined, sk ? sk.memo + (week > 1 ? '（1週間で' + week + '回）' : '') : '');
@@ -348,7 +346,7 @@ function load() {
 const FLASH = {
   'ブラッシング': ['14', 'きもちいい…'], '目元ケア': ['15', 'ちょっとがまん…ありがと'], '爪切り': ['16', 'つめ、切ったの…？'],
   'お水': ['17', 'お水、おいしい！'], '砂ぜんぶ替え': ['18', 'トイレ、ぴかぴか！'],
-  '病院': ['20', 'こわかったけど、がんばった'],
+  '歯みがき': ['20', 'ちょっとこわかったけど、がんばった'],
 };
 let flash = null;
 function add(type, extra, quiet) {
@@ -713,9 +711,20 @@ function sickAdvice(memo) {
   a.push('病院では、この記録を見せると伝えやすいよ。');
   return a.join('<br>');
 }
-function addHospital() {
-  modal('<div style="font-size:18px;margin-bottom:8px">病院（なにをした？）</div><input id="hIn" placeholder="ワクチン、健康診断 など">' +
-    '<button class="btn main" onclick="const v=document.getElementById(\'hIn\').value;closeModal();add(\'病院\',{memo:v})">記録する</button><button class="btn" onclick="closeModal()">やめる</button>');
+// 歯みがき：めやすは毎日（歯垢は数日〜1週間で歯石になる）。エキゾは短頭種で歯並びがつまり、歯周病になりやすい
+const TEETH = ['ガーゼ（指に巻いて）', '歯ブラシ', '歯みがきシート', '口をさわって慣らしただけ'];
+const TEETH_HOW = '<b>歯みがきのこつ（めやす 毎日、むずかしければ2〜3日に1回）</b><br>' +
+  '・ブラシで全部みがけなくてOK。<b>ガーゼを指に巻いて</b>、味つきの歯みがきペースト（なければウェットの汁）をつけ、歯の外側を<b>歯ぐきとの境目にそって</b>こする<br>' +
+  '・汚れやすいのは<b>上の奥歯の外側と、きば</b>。そこだけ10秒でもいい。内側はしなくていい<br>' +
+  '・横から唇をめくるように。口を大きく開けさせなくていい。30秒〜1分で終わって、ほめる・遊ぶ<br>' +
+  '・嫌がるときは、口のまわりをさわる → 歯にさわる → ガーゼ → 歯ブラシ の順に、1つ前に戻って慣らす<br>' +
+  '・エキゾは歯並びがつまっていて、歯周病になりやすい<br>' +
+  '・歯ぐきが赤い・口がくさい・よだれ・茶色い歯石がついている → こすらず病院で相談';
+function addTeeth() {
+  modal('<div style="font-size:18px;margin-bottom:8px">歯みがき、どうやった？</div>' +
+    TEETH.map((n, i) => '<button class="btn" onclick="closeModal();add(\'歯みがき\',{memo:TEETH[' + i + ']})">' + n + '</button>').join('') +
+    '<div class="tip" style="text-align:left;margin-top:10px">' + TEETH_HOW + '</div>' +
+    '<button class="btn" onclick="closeModal()">やめる</button>');
 }
 function editGoal() {
   modal('<div style="font-size:18px;margin-bottom:8px">1日の遊びの目標（分）</div><input id="gIn" type="number" inputmode="numeric" value="' + S.settings.goal + '">' +
