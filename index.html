@@ -140,12 +140,13 @@ const IMG = {"01": "data:image/webp;base64,UklGRmBOAABXRUJQVlA4WAoAAAAQAAAAQAEAZ
   <div class="card">
     <h2>💕 つぶがしてくれた</h2>
     <div class="grid">
-      <button class="care" id="n_0" onclick="nakayoshi(0)"><div class="t">💤 添い寝してくれた</div><div class="s"></div></button>
-      <button class="care" id="n_1" onclick="nakayoshi(1)"><div class="t">🤲 なでなでして〜</div><div class="s"></div></button>
-      <button class="care" id="n_2" onclick="nakayoshi(2)"><div class="t">☀️ 起こしに来てくれた</div><div class="s"></div></button>
-      <button class="care" id="n_3" onclick="nakayoshi(3)"><div class="t">💬 にゃん！と言ってきた</div><div class="s"></div></button>
+      <button class="care" id="n_0" style="grid-column:1/3" onclick="nakayoshi(0)"><div class="t">🐾 ふみふみしてくれた</div><div class="s"></div></button>
+      <button class="care" id="n_1" onclick="nakayoshi(1)"><div class="t">💤 添い寝してくれた</div><div class="s"></div></button>
+      <button class="care" id="n_2" onclick="nakayoshi(2)"><div class="t">🤲 なでなでして〜</div><div class="s"></div></button>
+      <button class="care" id="n_3" onclick="nakayoshi(3)"><div class="t">☀️ 起こしに来てくれた</div><div class="s"></div></button>
+      <button class="care" id="n_4" onclick="nakayoshi(4)"><div class="t">💬 にゃん！と言ってきた</div><div class="s"></div></button>
     </div>
-    <div class="tip">つぶのほうから来てくれたときに押してね。添い寝4点・なでなで3点・起こしに来た2点・にゃん1点で、「なかよし大賞」になるよ。<br>だっこや なでなでは、つぶが いやがったら やめてね。</div>
+    <div class="tip">つぶのほうから来てくれたときに押してね。ふみふみ5点・添い寝4点・なでなで3点・起こしに来た2点・にゃん1点で、「なかよし大賞」になるよ。<br>だっこや なでなでは、つぶが いやがったら やめてね。</div>
   </div>
 
   <div class="card">
@@ -622,8 +623,9 @@ function renderAward() {
 }
 
 // ---- つぶがしてくれた（なかよし） ----
-// 点数は 添い寝4・なでなで3・起こしに来た2・にゃん1。記録は種類「なかよし」、メモに「添い寝」など（にゃんは「にゃん！（ごはん）」）
+// 点数は ふみふみ5・添い寝4・なでなで3・起こしに来た2・にゃん1。記録は種類「なかよし」、メモに「添い寝」など（にゃんは「にゃん！（ごはん）」）
 const NAKA = [
+  { key: 'ふみふみ', pt: 5, no: '13', fb: '05', serif: 'ふみふみ…ごろごろ…だいすき' },
   { key: '添い寝', pt: 4, no: '06', fb: '05', serif: 'いっしょだと、あったかいね…' },
   { key: 'なでなで', pt: 3, no: '05', fb: '04', serif: 'もっと なでて〜' },
   { key: '起こしに来た', pt: 2, no: '01', fb: null, serif: 'おきて！ あさだよ' },
@@ -639,9 +641,9 @@ function nakayoshi(i) {
   // だれのところに来た？（ふだんは「わたし」。パパのところに来たのをママが押すときなど）
   const whoBtns = '<div class="players" style="justify-content:center;margin:0 0 10px">' +
     S.settings.family.map(f => '<button class="' + (f === me ? 'on' : '') + '" onclick="nakaSetWho(this,\'' + esc(f) + '\')">' + esc(f) + '</button>').join('') + '</div>';
-  const head = '<div style="font-size:18px;margin-bottom:8px">' + (i === 3 ? '💬 にゃん！ なんだった？' : NAKA[i].key + '、だれのところ？') + '</div>';
-  if (i === 3) {
-    modal(head + whoBtns + NYAN.map(x => '<button class="btn" onclick="nakaDone(3,\'' + x + '\')">' + x + '</button>').join('') +
+  const head = '<div style="font-size:18px;margin-bottom:8px">' + (NAKA[i].key === 'にゃん！' ? '💬 にゃん！ なんだった？' : NAKA[i].key + '、だれのところ？') + '</div>';
+  if (NAKA[i].key === 'にゃん！') {
+    modal(head + whoBtns + NYAN.map(x => '<button class="btn" onclick="nakaDone(' + i + ',\'' + x + '\')">' + x + '</button>').join('') +
       '<button class="btn" onclick="closeModal()">やめる</button>');
   } else {
     modal(head + whoBtns + '<button class="btn main" onclick="nakaDone(' + i + ')">記録する（' + n.pt + '点）</button><button class="btn" onclick="closeModal()">やめる</button>');
