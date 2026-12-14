@@ -626,7 +626,8 @@ function renderAward() {
 // ---- つぶがしてくれた（なかよし） ----
 // 点数は 添い寝5（寝る場所に飼い主のそばを選ぶのは猫の最大級の愛情表現）・ふみふみ4・なでなで3・起こしに来た2・にゃん1。記録は種類「なかよし」、メモに「添い寝」など（にゃんは「にゃん！（ごはん）」）
 const NAKA = [
-  { key: '添い寝', pt: 5, no: '06', fb: '05', serif: 'いっしょだと、あったかいね…いちばん だいすき' },
+  { key: '添い寝', pt: 5, no: '06', fb: '05', serif: 'いっしょだと、あったかいね…いちばん だいすき',
+    note: '寝る場所に飼い主のそばを選ぶのは、猫の<b>最大級の愛情表現</b>なんだって' },
   { key: 'ふみふみ', pt: 4, no: '13', fb: '05', serif: 'ふみふみ…ごろごろ…' },
   { key: 'なでなで', pt: 3, no: '05', fb: '04', serif: 'もっと なでて〜' },
   { key: '起こしに来た', pt: 2, no: '01', fb: null, serif: 'おきて！ あさだよ' },
@@ -636,6 +637,7 @@ const NYAN = ['ごはん', 'お水', 'トイレ', '遊んで', 'わからない'
 function nakaPt(memo) { const n = NAKA.find(x => (memo || '').indexOf(x.key) === 0); return n ? n.pt : 0; }
 let nakaWho = '';
 function nakayoshi(i) {
+  if (!S) return;   // 読みこみ中
   if (!me) { chooseMe(() => nakayoshi(i)); return; }
   nakaWho = me;
   const n = NAKA[i];
@@ -663,7 +665,13 @@ function nakaDone(i, what) {
     setTimeout(render, 6100);
   }
   add('なかよし', { memo: n.key + (what ? '（' + what + '）' : ''), who: nakaWho });
-  if (what) nyanAfter(what);
+  if (what) { nyanAfter(what); return; }
+  // 押したところ（画面の下のほう）でも見えるように、絵とセリフをその場に出す
+  const el = document.getElementById('party');
+  el.innerHTML = pic(n.no, n.fb) + '<div class="big">' + n.serif + '</div>' +
+    '<div class="sub">' + esc(nakaWho) + 'のところに ' + n.key + '（' + n.pt + '点）' + (n.note ? '<br>' + n.note : '') + '</div>' +
+    '<button class="btn main" onclick="closeParty()">わかった</button>';
+  el.style.display = 'flex';
 }
 // にゃん！のあと：用事に合わせて、次にすることを出す
 function nyanAfter(what) {
