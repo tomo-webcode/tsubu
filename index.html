@@ -228,7 +228,7 @@ function last(type) { return recs(type)[0]; }
 function today(type) { const s = startOfDay(Date.now()); return recs(type).filter(r => r.t >= s); }
 function playToday() { return today('遊び').reduce((a,r) => a + r.min, 0); }
 function dryHours() { return isSummer() ? S.settings.dryHoursSummer : S.settings.dryHours; }
-function waterDue() { return today('お水').length === 0; }
+function waterDue() { const l = last('お水'); return !l || Date.now() - l.t > 24 * 3600000; }   // 0時ではなく、替えてから24時間
 function dryDue() { const l = last('エサ'); return !l || Date.now() - l.t > dryHours() * 3600000; }
 
 // ---- 画面 ----
@@ -275,7 +275,8 @@ function render() {
   document.getElementById('playWho').textContent = Object.keys(by).map(k => k + ' ' + by[k] + '分').join('　');
   renderTimer();
 
-  setCare('c_water', last('お水'), waterDue(), waterDue() ? 'きょうまだ' : '✓');
+  const wl = last('お水');
+  setCare('c_water', wl, waterDue(), waterDue() ? '替えてね' : '✓ あと' + Math.ceil((wl.t + 24 * 3600000 - Date.now()) / 3600000) + '時間');
   const dl = last('エサ');
   let dryExtra = '';
   if (dryDue()) dryExtra = '替えてね';
